@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GadgetStore Management System</title>
+    <style>
+        :root {
+            /* Tema Gelap Modern (Slate & Sky) */
+            --bg-main: #0f172a;
+            --bg-card: #1e293b;
+            --bg-input: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #38bdf8;
+            --accent-hover: #0284c7;
+            --border: #475569;
+            --success: #22c55e;
+            --warning: #f59e0b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        
+        body { background-color: var(--bg-main); color: var(--text-main); padding: 20px; }
+
+        /* HEADER */
+        header { text-align: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 2px solid var(--border); }
+        header h1 { color: var(--accent); font-size: 2rem; letter-spacing: 1px; }
+
+        /* PENGATURAN ROLE (SIMULASI ADMIN/PEMBELI) */
+        .role-selector { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; }
+        .role-btn { padding: 8px 16px; background: var(--bg-input); border: 1px solid var(--border); color: var(--text-muted); border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .role-btn.active { background: var(--accent); color: var(--bg-main); border-color: var(--accent); }
+
+        /* LAYOUT 2 BAGIAN BESAR */
+        .main-container { display: flex; flex-direction: column; gap: 30px; max-width: 1200px; margin: 0 auto; }
+
+        /* DESAIN KARTU (BOX-SHADOW & BORDER-RADIUS) */
+        .section-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--border);
+        }
+
+        .section-title { font-size: 1.3rem; margin-bottom: 20px; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+
+        /* FORM ADMIN */
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; margin-bottom: 6px; font-size: 0.9rem; color: var(--text-muted); font-weight: bold; }
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%; padding: 12px; border-radius: 6px; border: 1px solid var(--border);
+            background: var(--bg-input); color: var(--text-main); outline: none; font-size: 0.95rem;
+        }
+        .form-group input:focus, .form-group textarea:focus { border-color: var(--accent); }
+        .btn-submit {
+            background: var(--accent); color: var(--bg-main); font-weight: bold; padding: 12px 20px;
+            border: none; border-radius: 6px; cursor: pointer; transition: 0.3s; width: 100%; font-size: 1rem;
+        }
+        .btn-submit:hover { background: var(--accent-hover); }
+
+        /* KATALOG PEMBELI (GRID) */
+        .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
+        .product-item {
+            background: var(--bg-input); border-radius: 10px; overflow: hidden;
+            border: 1px solid var(--border); display: flex; flex-direction: column; transition: 0.3s;
+        }
+        .product-item:hover { transform: translateY(-5px); box-shadow: 0 8px 20px rgba(56, 189, 248, 0.2); }
+        
+        .product-img { width: 100%; height: 200px; object-fit: cover; }
+        .product-video { width: 100%; height: 180px; background: #000; outline: none; }
+        
+        .product-info { padding: 16px; flex: 1; display: flex; flex-direction: column; }
+        .product-title { font-size: 1.2rem; margin-bottom: 8px; }
+        .product-price { font-size: 1.3rem; font-weight: bold; color: var(--success); margin-bottom: 12px; }
+        .product-desc { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 20px; flex: 1; }
+        
+        .btn-buy {
+            display: inline-block; text-align: center; background: var(--accent); color: var(--bg-main);
+            padding: 10px; border-radius: 6px; text-decoration: none; font-weight: bold; transition: 0.2s;
+        }
+        .btn-buy:hover { background: var(--accent-hover); }
+
+        /* TABEL STATUS PESANAN */
+        .table-responsive { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+        th { color: var(--accent); background: rgba(56, 189, 248, 0.1); }
+        .status-badge { padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; }
+        .st-belum { background: #ef4444; color: white; }
+        .st-proses { background: #f59e0b; color: white; }
+        .st-kirim { background: #3b82f6; color: white; }
+        .st-selesai { background: #22c55e; color: white; }
+        
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>GadgetStore Management System</h1>
+    </header>
+
+    <div class="role-selector">
+        <button class="role-btn active" id="btnRoleAdmin" onclick="setRole('admin')">Mode Admin / Penjual</button>
+        <button class="role-btn" id="btnRoleBuyer" onclick="setRole('buyer')">Mode Pembeli</button>
+    </div>
+
+    <div class="main-container">
+        
+        <section class="section-card" id="adminSection">
+            <h2 class="section-title">⚙️ Manajemen Inventaris Produk (Admin)</h2>
+            <form id="productForm" onsubmit="saveProduct(event)">
+                <div class="form-group">
+                    <label>Nama Produk</label>
+                    <input type="text" id="prodName" placeholder="Contoh: Smartphone Ultra X" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Harga Produk (Rp)</label>
+                    <input type="text" id="prodPrice" placeholder="Contoh: Rp 12.000.000" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Deskripsi & Spesifikasi Produk</label>
+                    <textarea id="prodDesc" rows="4" placeholder="Contoh: Layar 120Hz OLED, RAM 12GB, Storage 256GB..." required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>URL Gambar Produk (Tag <img>)</label>
+                    <input type="url" id="prodImg" placeholder="https://link-gambar.com/foto.jpg" required>
+                </div>
+
+                <div class="form-group">
+                    <label>URL Video Demo (Tag <video>)</label>
+                    <input type="url" id="prodVideo" placeholder="https://link-video.com/demo.mp4" required>
+                </div>
+
+                <button type="submit" class="btn-submit">Simpan Produk ke Database</button>
+            </form>
+        </section>
+
+        <section class="section-card" id="buyerSection">
+            <h2 class="section-title">🛍️ Katalog Gadget Terbaru</h2>
+            <div class="product-grid" id="catalogGrid">
+                </div>
+        </section>
+
+        <section class="section-card">
+            <h2 class="section-title">📦 Pelacakan Status Pesanan</h2>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID Pesanan</th>
+                            <th>Nama Pembeli</th>
+                            <th>Produk</th>
+                            <th>Total Harga</th>
+                            <th>Status Saat Ini</th>
+                            <th id="thAksiAdmin">Aksi (Admin)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="orderTableBody">
+                        </tbody>
+                </table>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        // --- 1. INISIALISASI DATA DARI LOCAL STORAGE ---
+        let currentRole = 'admin'; // Default role
+        
+        // Data Produk Dummy (Jika database kosong)
+        const defaultProducts = [
+            {
+                id: 170000001,
+                name: "Laptop Ultra Pro 14",
+                price: "Rp 18.500.000",
+                desc: "Laptop premium dengan prosesor M-Series terbaru, layar Retina 120Hz, dan baterai tahan 18 jam. Cocok untuk profesional.",
+                img: "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=600&auto=format&fit=crop",
+                video: "https://www.w3schools.com/html/mov_bbb.mp4" // Video dummy open source
+            }
+        ];
+
+        let products = JSON.parse(localStorage.getItem('gs_products')) || defaultProducts;
+        let orders = JSON.parse(localStorage.getItem('gs_orders')) || [];
+
+        // --- 2. MANAJEMEN ROLE & TATA LETAK ---
+        function setRole(role) {
+            currentRole = role;
+            document.getElementById('btnRoleAdmin').className = `role-btn ${role === 'admin' ? 'active' : ''}`;
+            document.getElementById('btnRoleBuyer').className = `role-btn ${role === 'buyer' ? 'active' : ''}`;
+            
+            // Sembunyikan form admin jika role pembeli
+            const adminSection = document.getElementById('adminSection');
+            if(role === 'admin') {
+                adminSection.style.display = 'block';
+                document.getElementById('thAksiAdmin').style.display = 'table-cell';
+            } else {
+                adminSection.style.display = 'none';
+                document.getElementById('thAksiAdmin').style.display = 'none';
+            }
+            
+            renderOrders();
+        }
+
+        // --- 3. FITUR ADMIN: SIMPAN PRODUK KE DATABASE ---
+        function saveProduct(e) {
+            e.preventDefault();
+            
+            const newProduct = {
+                id: Date.now(),
+                name: document.getElementById('prodName').value,
+                price: document.getElementById('prodPrice').value,
+                desc: document.getElementById('prodDesc').value,
+                img: document.getElementById('prodImg').value,
+                video: document.getElementById('prodVideo').value
+            };
+
+            products.push(newProduct);
+            localStorage.setItem('gs_products', JSON.stringify(products));
+            
+            alert('Produk berhasil disimpan ke sistem!');
+            document.getElementById('productForm').reset();
+            renderCatalog();
+        }
+
+        // --- 4. FITUR PEMBELI: RENDER KATALOG GRID ---
+        function renderCatalog() {
+            const grid = document.getElementById('catalogGrid');
+            
+            if (products.length === 0) {
+                grid.innerHTML = '<p style="color: var(--text-muted);">Belum ada produk di etalase.</p>';
+                return;
+            }
+
+            grid.innerHTML = products.map(p => `
+                <div class="product-item">
+                    <img src="${p.img}" alt="${p.name}" class="product-img">
+                    
+                    <video controls class="product-video">
+                        <source src="${p.video}" type="video/mp4">
+                        Browser Anda tidak mendukung tag video.
+                    </video>
+                    
+                    <div class="product-info">
+                        <h3 class="product-title">${p.name}</h3>
+                        <p class="product-price">${p.price}</p>
+                        
+                        <p class="product-desc">${p.desc}</p>
+                        
+                        <a href="javascript:void(0)" class="btn-buy" onclick="checkoutProduct('${p.id}')">🛒 Beli Sekarang</a>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- 5. FITUR TRANSAKSI: PROSES CHECKOUT ---
+        function checkoutProduct(productId) {
+            if (currentRole === 'admin') {
+                alert("Harap ubah mode ke 'Pembeli' terlebih dahulu di bagian atas untuk melakukan simulasi transaksi.");
+                return;
+            }
+
+            const product = products.find(p => p.id == productId);
+            const buyerName = prompt("Masukkan nama Anda untuk memproses pesanan:");
+            
+            if (buyerName && buyerName.trim() !== "") {
+                const newOrder = {
+                    orderId: "ORD-" + Math.floor(Math.random() * 10000),
+                    buyer: buyerName,
+                    productName: product.name,
+                    price: product.price,
+                    status: "Belum Dibayar" // Status awal pesanan
+                };
+
+                orders.push(newOrder);
+                localStorage.setItem('gs_orders', JSON.stringify(orders));
+                
+                alert(`Pesanan untuk ${product.name} berhasil dibuat! Silakan cek status pesanan di tabel bawah.`);
+                renderOrders();
+            }
+        }
+
+        // --- 6. FITUR PELACAKAN STATUS PESANAN ---
+        function renderOrders() {
+            const tbody = document.getElementById('orderTableBody');
+            
+            if (orders.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color: var(--text-muted);">Belum ada data pesanan.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = orders.map((o, index) => {
+                // Tentukan warna badge berdasarkan status
+                let badgeClass = 'st-belum';
+                if(o.status === 'Diproses') badgeClass = 'st-proses';
+                else if(o.status === 'Dikirim') badgeClass = 'st-kirim';
+                else if(o.status === 'Selesai') badgeClass = 'st-selesai';
+
+                // Dropdown aksi hanya muncul jika role = Admin
+                let adminAction = '';
+                if (currentRole === 'admin') {
+                    adminAction = `
+                        <td>
+                            <select class="form-group" style="padding: 5px; margin: 0; width: auto;" onchange="updateStatus(${index}, this.value)">
+                                <option value="Belum Dibayar" ${o.status === 'Belum Dibayar' ? 'selected' : ''}>Belum Dibayar</option>
+                                <option value="Diproses" ${o.status === 'Diproses' ? 'selected' : ''}>Diproses</option>
+                                <option value="Dikirim" ${o.status === 'Dikirim' ? 'selected' : ''}>Dikirim</option>
+                                <option value="Selesai" ${o.status === 'Selesai' ? 'selected' : ''}>Selesai</option>
+                            </select>
+                        </td>
+                    `;
+                }
+
+                return `
+                    <tr>
+                        <td><strong>${o.orderId}</strong></td>
+                        <td>${o.buyer}</td>
+                        <td>${o.productName}</td>
+                        <td style="color: var(--success); font-weight: bold;">${o.price}</td>
+                        <td><span class="status-badge ${badgeClass}">${o.status}</span></td>
+                        ${adminAction}
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // --- 7. ADMIN UPDATE STATUS ---
+        function updateStatus(index, newStatus) {
+            orders[index].status = newStatus;
+            localStorage.setItem('gs_orders', JSON.stringify(orders));
+            renderOrders(); // Refresh tabel
+        }
+
+        // --- JALANKAN SAAT HALAMAN DIMUAT ---
+        window.onload = () => {
+            renderCatalog();
+            setRole('admin'); // Set tampilan default ke admin
+        };
+    </script>
+</body>
+</html>
